@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Master Fix - Social Auth</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #007AFF;
+            --primary-light: #E3F2FD;
+            --bg: #F5F5F7;
+            --surface: #FFFFFF;
+            --text-main: #1C1C1E;
+            --text-sub: #8E8E93;
+            --danger: #FF3B30;
+            --success: #34C759;
+            --radius: 20px;
+            --shadow: 0 10px 30px rgba(0,0,0,0.05);
+            --trans: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- الهيكل --- */
+        #app {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 90px;
+            padding-top: 70px;
+            position: relative;
+            scroll-behavior: smooth;
+        }
+
+        header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(15px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .logo { font-weight: 900; font-size: 1.5rem; color: var(--text-main); letter-spacing: -1px; }
+        .logo span { color: var(--primary); }
+
+        /* --- القائمة السفلية --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 20px; left: 20px; right: 20px;
+            height: 65px;
+            background: var(--surface);
+            border-radius: 35px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            z-index: 999;
+            padding: 0 15px;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-sub);
+            background: none;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            transition: var(--trans);
+        }
+
+        .nav-item i { font-size: 1.4rem; margin-bottom: 2px; transition: 0.2s; }
+        .nav-item.active { background: var(--primary-light); color: var(--primary); transform: translateY(-4px); }
+        .nav-item.active i { transform: scale(1.1); }
+
+        /* --- الصفحات --- */
+        .page { display: none; padding: 20px; animation: fadeIn 0.4s ease-out; }
+        .page.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- تسجيل الدخول --- */
+        .auth-card {
+            background: var(--surface);
+            padding: 30px 24px;
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--bg);
+            padding: 5px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            border-radius: 12px;
+            font-weight: 700;
+            color: var(--text-sub);
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .tab-btn.active { background: var(--surface); color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        .input-group { margin-bottom: 15px; text-align: right; }
+        .input-group label { display: block; font-size: 0.85rem; color: var(--text-sub); margin-bottom: 6px; font-weight: 600; }
+        
+        .modern-input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid transparent;
+            background: var(--bg);
+            border-radius: 16px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            color: var(--text-main);
+            transition: var(--trans);
+        }
+
+        .modern-input:focus { background: var(--surface); border-color: var(--primary-light); outline: none; }
+        .modern-input.error { border-color: var(--danger); background: #fff0f0; }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(0,122,255,0.25);
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        /* --- Social Login --- */
+        .social-login {
+            margin-top: 25px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        .social-text {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .btn-social {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            background: white;
+            color: var(--text-main);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.2s;
+        }
+        
+        .btn-social:hover { background: #f9f9f9; }
+        .btn-social i { font-size: 1.2rem; }
+        .btn-google i { color: #DB4437; }
+        .btn-fb i { color: #4267B2; }
+
+        /* --- البحث والقائمة --- */
+        .search-container {
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 10;
+            padding-bottom: 15px;
+        }
+
+        .search-bar {
+            background: var(--surface);
+            padding: 14px 20px;
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .search-bar input { border: none; flex: 1; font-size: 1rem; background: transparent; font-family: inherit; }
+        .search-bar i { color: var(--text-sub); }
+
+        .craft-card {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            display: flex;
+            gap: 16px;
+            transition: 0.2s;
+        }
+
+        .card-avatar {
+            width: 70px; height: 70px;
+            border-radius: 14px;
+            object-fit: cover;
+            background: #eee;
+            flex-shrink: 0;
+        }
+
+        .card-content { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .craft-name { font-weight: 800; font-size: 1.1rem; margin-bottom: 4px; }
+        
+        .craft-tag {
+            display: inline-block;
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .craft-meta { font-size: 0.85rem; color: var(--text-sub); display: flex; gap: 10px; align-items: center; }
+        .craft-meta i { color: var(--success); width: 16px; text-align: center; }
+
+        /* --- البروفايل --- */
+        .profile-header {
+            background: var(--surface);
+            border-radius: 24px;
+            padding: 30px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .profile-img-lg {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            border: 4px solid var(--bg);
+            object-fit: cover;
+            margin-bottom: 15px;
+        }
+
+        .stat-flex { display: flex; justify-content: center; gap: 30px; margin-top: 20px; }
+        .stat-box h3 { margin: 0; font-size: 1.2rem; }
+        .stat-box p { margin: 0; font-size: 0.8rem; color: var(--text-sub); }
+
+        .grid-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #eee; }
+        .add-grid-item {
+            background: var(--surface); border: 2px dashed #ddd;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; color: #ddd; cursor: pointer; border-radius: 16px;
+        }
+
+        /* --- الشات --- */
+        .chat-layout { height: calc(100vh - 160px); display: flex; flex-direction: column; }
+        .msg-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 0; }
+        
+        .msg {
+            max-width: 75%;
+            padding: 10px 16px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .msg.sent { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 4px; margin-left: 10px; }
+        .msg.recv { background: var(--surface); color: var(--text-main); align-self: flex-start; border-bottom-left-radius: 4px; margin-right: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        .chat-footer {
+            background: var(--surface);
+            padding: 10px;
+            border-radius: 20px;
+            display: flex;
+            gap: 10px;
+            box-shadow: var(--shadow);
+        }
+        .chat-footer input { flex: 1; border: none; background: transparent; font-family: inherit; font-size: 1rem; }
+        .send-btn { width: 40px; height: 40px; background: var(--primary); border-radius: 50%; border: none; color: white; cursor: pointer; }
+
+        /* --- Toast --- */
+        #toast {
+            position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.8); color: white;
+            padding: 12px 24px; border-radius: 30px;
+            font-size: 0.9rem; z-index: 2000;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        #toast.show { opacity: 1; }
+
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">Master <span>Fix</span></div>
+        <button id="btnLogout" onclick="doLogout()" style="background:none; border:none; color:var(--danger); display:none; font-size:1.2rem;">
+            <i class="fa-solid fa-power-off"></i>
+        </button>
+    </header>
+
+    <div id="app">
+        
+        <!-- صفحة المصادقة -->
+        <div id="p-auth" class="page active">
+            <div class="auth-card">
+                <h2 id="authTitle" style="margin:0 0 5px;">أهلاً بك</h2>
+                <p style="color:var(--text-sub); margin-bottom:25px;">سجل حسابك أو استمر بحسابك الاجتماعي</p>
+
+                <!-- Social Login (أعلى) -->
+                <div class="social-login" style="border-top:none; padding-top:0; margin-top:0; margin-bottom:25px;">
+                    <button class="btn-social btn-google" onclick="socialLogin('google')">
+                        <i class="fa-brands fa-google"></i> Google
+                    </button>
+                    <button class="btn-social btn-fb" onclick="socialLogin('facebook')">
+                        <i class="fa-brands fa-facebook"></i> Facebook
+                    </button>
+                </div>
+
+                <div class="social-text">أو التسجيل بالإيميل</div>
+
+                <div class="tabs">
+                    <button class="tab-btn active" id="btnLoginTab" onclick="switchAuthMode('login')">دخول</button>
+                    <button class="tab-btn" id="btnRegTab" onclick="switchAuthMode('register')">تسجيل جديد</button>
+                </div>
+
+                <form onsubmit="handleAuth(event)">
+                    <div class="input-group hidden" id="nameGroup">
+                        <label>الاسم الكامل</label>
+                        <input type="text" id="inpName" class="modern-input" placeholder="الاسم...">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>البريد الإلكتروني</label>
+                        <input type="email" id="inpEmail" class="modern-input" placeholder="example@mail.com" required>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>كلمة المرور</label>
+                        <input type="password" id="inpPass" class="modern-input" placeholder="******" required>
+                    </div>
+
+                    <!-- حقول إضافية للتسجيل (للصنايعي) -->
+                    <div id="extraRegFields" class="hidden">
+                        <div class="tabs" style="margin-bottom:15px; background: transparent; padding:0;">
+                            <button type="button" class="tab-btn active" onclick="setRegRole('customer')" style="flex:1; font-size:0.85rem; padding:8px;">عميل</button>
+                            <button type="button" class="tab-btn" onclick="setRegRole('craftsman')" style="flex:1; font-size:0.85rem; padding:8px;">صنايعي</button>
+                        </div>
+
+                        <div id="craftsmanFields" class="hidden">
+                            <div class="input-group">
+                                <label>المهنة</label>
+                                <input type="text" id="inpJob" class="modern-input" placeholder="اكتب مهنتك...">
+                            </div>
+                            <div class="input-group">
+                                <label>المنطقة</label>
+                                <input type="text" id="inpLoc" class="modern-input" placeholder="الحي...">
+                            </div>
+                            <div class="input-group">
+                                <label>سعر الخدمة</label>
+                                <input type="number" id="inpPrice" class="modern-input" placeholder="ج.م">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="authBtn" class="btn-primary">دخول</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- صفحة البحث (للعملاء فقط) -->
+        <div id="p-search" class="page">
+            <div class="search-container">
+                <div class="search-bar">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" placeholder="ابحث عن مهنة أو اسم..." onkeyup="filterList(this.value)">
+                </div>
+            </div>
+            <div id="craftList" style="padding-top:10px;"></div>
+        </div>
+
+        <!-- صفحة البروفايل (عرض للصنايعي) -->
+        <div id="p-profile" class="page">
+            <button onclick="navTo('p-search')" style="background:none; border:none; color:var(--primary); font-weight:700; margin-bottom:10px;">
+                <i class="fa-solid fa-arrow-right"></i> عودة
+            </button>
+
+            <div class="profile-header">
+                <img id="profAvatar" src="" class="profile-img-lg">
+                <h2 id="profName">الاسم</h2>
+                <div id="profJob" style="background:var(--primary-light); color:var(--primary); display:inline-block; padding:4px 12px; border-radius:10px; font-weight:700; margin:5px 0;">المهنة</div>
+                
+                <div class="stat-flex">
+                    <div class="stat-box"><h3>5.0</h3><p>التقييم</p></div>
+                    <div class="stat-box"><h3 id="profPrice">0</h3><p>السعر</p></div>
+                    <div class="stat-box"><h3 id="profLoc">-</h3><p>المنطقة</p></div>
+                </div>
+
+                <button class="btn-primary" style="margin-top:20px;" onclick="openChatFromProf()">
+                    <i class="fa-regular fa-comment-dots"></i> مراسلة
+                </button>
+            </div>
+
+            <h3 style="font-size:1.1rem; margin-bottom:15px;">أعمال سابقة</h3>
+            <div id="profGallery" class="grid-gallery"></div>
+        </div>
+
+        <!-- لوحة التحكم (للصنايعي فقط) -->
+        <div id="p-dashboard" class="page">
+            <div class="profile-header">
+                <label for="dashImgUp" style="cursor:pointer;">
+                    <img id="dashAvatar" src="" class="profile-img-lg">
+                    <div style="margin-top:5px; font-size:0.8rem; color:var(--primary);">اضغط لتغيير الصورة</div>
+                </label>
+                <input type="file" id="dashImgUp" hidden accept="image/*" onchange="upDashImg(this)">
+                
+                <h2 id="dashName">الاسم</h2>
+                <p id="dashJob" style="color:var(--text-sub);">المهنة</p>
+
+                <div style="text-align:right; margin-top:20px;">
+                    <label style="font-size:0.8rem; color:var(--text-sub);">تعديل المنطقة</label>
+                    <input type="text" id="dashLocEdit" class="modern-input" style="padding:10px; font-size:0.9rem;">
+                    <button class="btn-primary" style="padding:10px; margin-top:5px;" onclick="saveDashInfo()">حفظ التغييرات</button>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3>معرض أعمالي</h3>
+                <button onclick="document.getElementById('workUp').click()" class="btn-primary" style="width:auto; padding:8px 15px; font-size:0.9rem;">+ إضافة</button>
+                <input type="file" id="workUp" hidden accept="image/*" onchange="upWorkImg(this)">
+            </div>
+
+            <div id="dashGallery" class="grid-gallery">
+                <div class="add-grid-item" onclick="document.getElementById('workUp').click()">
+                    <i class="fa-solid fa-plus"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- صفحة الشات -->
+        <div id="p-chat" class="page" style="padding:0; padding-top:20px;">
+            <div class="chat-layout">
+                <div style="padding:0 20px 10px; display:flex; align-items:center; gap:10px;">
+                    <img id="chatHeadImg" src="" style="width:40px; height:40px; border-radius:50%; background:#ddd;">
+                    <div>
+                        <strong id="chatHeadName">المحادثة</strong>
+                        <div style="font-size:0.75rem; color:var(--success);">نشط الآن</div>
+                    </div>
+                </div>
+
+                <div id="msgContainer" class="msg-list">
+                    <div style="text-align:center; color:#999; padding:20px; font-size:0.8rem;">ابدأ المحادثة...</div>
+                </div>
+
+                <div style="padding:10px 20px;">
+                    <div class="chat-footer">
+                        <input type="text" id="chatInp" placeholder="اكتب رسالة..." onkeypress="if(event.key==='Enter') sendChat()">
+                        <button class="send-btn" onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- القائمة -->
+    <div class="bottom-nav" id="navBar" style="display:none;">
+        <button class="nav-item active" onclick="navTo('p-search', this)">
+            <i class="fa-solid fa-search"></i>
+        </button>
+        <button class="nav-item" onclick="navTo('p-chat', this)">
+            <i class="fa-solid fa-comment-dots"></i>
+        </button>
+        <button class="nav-item" id="navDashBtn" onclick="navTo('p-dashboard', this)" style="display:none;">
+            <i class="fa-solid fa-user-gear"></i>
+        </button>
+    </div>
+
+    <div id="toast">تمت العملية</div>
+
+    <script>
+        // --- إدارة البيانات ---
+        const DB = {
+            getUsers: () => JSON.parse(localStorage.getItem('mf_users') || '[]'),
+            saveUser: (user) => {
+                const users = DB.getUsers();
+                users.push(user);
+                localStorage.setItem('mf_users', JSON.stringify(users));
+            },
+            findUserByEmail: (email) => DB.getUsers().find(u => u.email === email),
+            getCurrentUser: () => JSON.parse(localStorage.getItem('mf_current_user')),
+            setCurrentUser: (user) => localStorage.setItem('mf_current_user', JSON.stringify(user)),
+            logout: () => localStorage.removeItem('mf_current_user'),
+            updateUser: (updatedUser) => {
+                let users = DB.getUsers();
+                const index = users.findIndex(u => u.id === updatedUser.id);
+                if(index !== -1) {
+                    users[index] = updatedUser;
+                    localStorage.setItem('mf_users', JSON.stringify(users));
+                    if(DB.getCurrentUser()?.id === updatedUser.id) {
+                        DB.setCurrentUser(updatedUser);
+                    }
+                }
+            }
+        };
+
+        let currentUser = null;
+        let authMode = 'login';
+        let regRole = 'customer';
+
+        // --- التنقل ---
+        function navTo(pageId, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+
+            if(btn) {
+                document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+
+            if(pageId === 'p-search') renderList();
+            if(pageId === 'p-dashboard') loadDashboard();
+        }
+
+        function showToast(msg, type='info') {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.background = type === 'error' ? 'rgba(255, 59, 48, 0.9)' : 'rgba(0,0,0,0.8)';
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        // --- المصادقة ---
+        function switchAuthMode(mode) {
+            authMode = mode;
+            document.getElementById('btnLoginTab').classList.toggle('active', mode === 'login');
+            document.getElementById('btnRegTab').classList.toggle('active', mode === 'register');
+            
+            document.getElementById('authTitle').innerText = mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد';
+            document.getElementById('authBtn').innerText = mode === 'login' ? 'دخول' : 'تسجيل';
+            
+            const extra = document.getElementById('extraRegFields');
+            const nameInput = document.getElementById('nameGroup');
+            
+            if(mode === 'register') {
+                extra.classList.remove('hidden');
+                nameInput.classList.remove('hidden');
+            } else {
+                extra.classList.add('hidden');
+                nameInput.classList.add('hidden');
+            }
+        }
+
+        function setRegRole(role) {
+            regRole = role;
+            const btns = document.querySelectorAll('#extraRegFields .tab-btn');
+            btns[0].classList.toggle('active', role === 'customer');
+            btns[1].classList.toggle('active', role === 'craftsman');
+            
+            const fields = document.getElementById('craftsmanFields');
+            if(role === 'craftsman') fields.classList.remove('hidden');
+            else fields.classList.add('hidden');
+        }
+
+        function handleAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('inpEmail').value;
+            const pass = document.getElementById('inpPass').value;
+            const name = document.getElementById('inpName').value;
+
+            if(!email.includes('@') || !email.includes('.')) {
+                showToast('البريد الإلكتروني غير صحيح', 'error');
+                return;
+            }
+            if(pass.length < 6) {
+                showToast('كلمة المرور يجب أن تكون أكثر من 6 خانات', 'error');
+                return;
+            }
+
+            if(authMode === 'register') {
+                if(!name.trim()) { showToast('الاسم مطلوب', 'error'); return; }
+                if(DB.findUserByEmail(email)) {
+                    showToast('هذا البريد مسجل مسبقاً', 'error');
+                    return;
+                }
+
+                const newUser = {
+                    id: Date.now(),
+                    name: name,
+                    email: email,
+                    password: pass,
+                    role: regRole, // customer or craftsman
+                    avatar: `https://ui-avatars.com/api/?name=${name}&background=007AFF&color=fff`,
+                    job: regRole === 'craftsman' ? document.getElementById('inpJob').value : null,
+                    loc: regRole === 'craftsman' ? document.getElementById('inpLoc').value : null,
+                    price: regRole === 'craftsman' ? document.getElementById('inpPrice').value : null,
+                    works: []
+                };
+
+                DB.saveUser(newUser);
+                loginSuccess(newUser);
+
+            } else {
+                const user = DB.findUserByEmail(email);
+                if(user && user.password === pass) {
+                    loginSuccess(user);
+                } else {
+                    showToast('البريد أو كلمة المرور خطأ', 'error');
+                }
+            }
+        }
+
+        // --- تسجيل الدخول الاجتماعي (يؤهل للعميل فقط) ---
+        function socialLogin(provider) {
+            showToast(`جاري الاتصال بـ ${provider}...`, 'info');
+
+            setTimeout(() => {
+                const socialUser = {
+                    id: Date.now(),
+                    name: provider === 'google' ? 'مستخدم جوجل' : 'مستخدم فيسبوك',
+                    email: `user@${provider}.com`,
+                    password: 'social_pass',
+                    role: 'customer', // Social login defaults to customer
+                    avatar: `https://ui-avatars.com/api/?name=${provider}&background=random`,
+                    job: null,
+                    loc: null,
+                    price: null,
+                    works: []
+                };
+
+                // Check if exists
+                const existing = DB.findUserByEmail(socialUser.email);
+                if(existing) {
+                    loginSuccess(existing);
+                } else {
+                    DB.saveUser(socialUser);
+                    loginSuccess(socialUser);
+                }
+            }, 1000);
+        }
+
+        function loginSuccess(user) {
+            currentUser = user;
+            DB.setCurrentUser(user);
+            
+            document.getElementById('p-auth').classList.remove('active');
+            document.getElementById('navBar').style.display = 'flex';
+            document.getElementById('btnLogout').style.display = 'block';
+
+            if(user.role === 'craftsman') {
+                // الصنايعي يرى الداشبورد
+                document.getElementById('navDashBtn').style.display = 'flex';
+                navTo('p-dashboard', document.getElementById('navDashBtn'));
+            } else {
+                // العميل يرى البحث
+                navTo('p-search', document.querySelector('.nav-item'));
+            }
+            showToast(`أهلاً بك يا ${user.name}`);
+        }
+
+        function doLogout() {
+            DB.logout();
+            currentUser = null;
+            document.getElementById('navBar').style.display = 'none';
+            document.getElementById('btnLogout').style.display = 'none';
+            document.getElementById('navDashBtn').style.display = 'none';
+            document.getElementById('p-auth').classList.add('active');
+            switchAuthMode('login');
+            showToast('تم تسجيل الخروج');
+        }
+
+        // --- القائمة والبحث ---
+        function renderList() {
+            const container = document.getElementById('craftList');
+            container.innerHTML = '';
+            
+            // العميل فقط يرى القائمة
+            if(currentUser && currentUser.role !== 'customer') {
+                container.innerHTML = `<div style="text-align:center; padding:40px; color:#999;">أنت صنايعي، هذه الصفحة للعملاء فقط.</div>`;
+                return;
+            }
+
+            const users = DB.getUsers();
+            const craftsmen = users.filter(u => u.role === 'craftsman');
+
+            if(craftsmen.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding:40px; color:#999;"><i class="fa-solid fa-users-slash" style="font-size:2rem; margin-bottom:10px;"></i><br>لا يوجد صنايعية مسجلين.</div>`;
+                return;
+            }
+
+            craftsmen.forEach(c => {
+                const card = document.createElement('div');
+                card.className = 'craft-card';
+                card.innerHTML = `
+                    <img src="${c.avatar}" class="card-avatar" onclick="viewProfile(${c.id})">
+                    <div class="card-content">
+                        <div style="display:flex; justify-content:space-between; align-items:start;">
+                            <div>
+                                <div class="craft-name">${c.name}</div>
+                                <div class="craft-tag">${c.job || 'غير محدد'}</div>
+                            </div>
+                            <button onclick="openChatWith(${c.id})" style="background:none; border:none; color:var(--primary); font-size:1.2rem;"><i class="fa-regular fa-comment-dots"></i></button>
+                        </div>
+                        <div class="craft-meta" style="margin-top:5px;">
+                            <span><i class="fa-solid fa-location-dot"></i> ${c.loc || '-'}</span>
+                            <span><i class="fa-solid fa-tag"></i> ${c.price || '-'} ج.م</span>
+                        </div>
+                        <button onclick="viewProfile(${c.id})" style="background:var(--bg); border:none; width:100%; padding:8px; margin-top:10px; border-radius:10px; font-weight:600; font-size:0.9rem;">عرض التفاصيل</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterList(q) {
+            const query = q.toLowerCase();
+            const cards = document.querySelectorAll('.craft-card');
+            cards.forEach(c => {
+                c.style.display = c.innerText.toLowerCase().includes(query) ? 'flex' : 'none';
+            });
+        }
+
+        // --- البروفايل ---
+        let viewingId = null;
+        function viewProfile(id) {
+            const c = DB.getUsers().find(u => u.id === id);
+            if(!c) return;
+            viewingId = id;
+
+            document.getElementById('profAvatar').src = c.avatar;
+            document.getElementById('profName').textContent = c.name;
+            document.getElementById('profJob').textContent = c.job || 'عميل';
+            document.getElementById('profPrice').textContent = (c.price || '0') + ' ج.م';
+            document.getElementById('profLoc').textContent = c.loc || '-';
+
+            const gal = document.getElementById('profGallery');
+            gal.innerHTML = '';
+            if(c.works && c.works.length > 0) {
+                c.works.forEach(img => gal.innerHTML += `<img src="${img}" class="grid-img">`);
+            } else {
+                gal.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#999;">لا توجد أعمال مضافة</p>';
+            }
+
+            navTo('p-profile');
+        }
+
+        function openChatFromProf() { openChatWith(viewingId); }
+
+        // --- لوحة التحكم ---
+        function loadDashboard() {
+            if(!currentUser || currentUser.role !== 'craftsman') return;
+            
+            document.getElementById('dashAvatar').src = currentUser.avatar;
+            document.getElementById('dashName').textContent = currentUser.name;
+            document.getElementById('dashJob').textContent = currentUser.job;
+            document.getElementById('dashLocEdit').value = currentUser.loc || '';
+
+            const gal = document.getElementById('dashGallery');
+            let html = `<div class="add-grid-item" onclick="document.getElementById('workUp').click()"><i class="fa-solid fa-plus"></i></div>`;
+            if(currentUser.works) {
+                currentUser.works.forEach((img, i) => {
+                    html += `<div style="position:relative;"><img src="${img}" class="grid-img"><div onclick="delWork(${i})" style="position:absolute; top:5px; left:5px; background:red; color:white; width:20px; height:20px; border-radius:50%; text-align:center; line-height:20px; font-size:12px; cursor:pointer;">x</div></div>`;
+                });
+            }
+            gal.innerHTML = html;
+        }
+
+        function upDashImg(inp) {
+            if(inp.files && inp.files[0]) {
+                const r = new FileReader();
+                r.onload = e => {
+                    currentUser.avatar = e.target.result;
+                    document.getElementById('dashAvatar').src = currentUser.avatar;
+                    DB.updateUser(currentUser);
+                    showToast('تم تحديث الصورة');
+                };
+                r.readAsDataURL(inp.files[0]);
+            }
+        }
+
+        function upWorkImg(inp) {
+            if(inp.files && inp.files[0]) {
+                const r = new FileReader();
+                r.onload = e => {
+                    if(!currentUser.works) currentUser.works = [];
+                    currentUser.works.push(e.target.result);
+                    loadDashboard();
+                    DB.updateUser(currentUser);
+                    showToast('تمت إضافة صورة العمل');
+                };
+                r.readAsDataURL(inp.files[0]);
+            }
+        }
+
+        function delWork(idx) {
+            currentUser.works.splice(idx, 1);
+            loadDashboard();
+            DB.updateUser(currentUser);
+        }
+
+        function saveDashInfo() {
+            currentUser.loc = document.getElementById('dashLocEdit').value;
+            DB.updateUser(currentUser);
+            showToast('تم حفظ التعديلات');
+        }
+
+        // --- الشات ---
+        const ChatDB = {
+            get: () => JSON.parse(localStorage.getItem('mf_chats') || '{}'),
+            save: (data) => localStorage.setItem('mf_chats', JSON.stringify(data)),
+            addMsg: (uid, msgObj) => {
+                let data = ChatDB.get();
+                if(!data[uid]) data[uid] = [];
+                data[uid].push(msgObj);
+                ChatDB.save(data);
+            }
+        };
+
+        let currentChatId = null;
+
+        function openChatWith(id) {
+            const c = DB.getUsers().find(u => u.id === id);
+            currentChatId = id;
+            
+            document.getElementById('chatHeadName').textContent = c.name;
+            document.getElementById('chatHeadImg').src = c.avatar;
+            
+            navTo('p-chat', document.querySelectorAll('.nav-item')[1]);
+            renderChat();
+        }
+
+        function renderChat() {
+            const area = document.getElementById('msgContainer');
+            area.innerHTML = '';
+            
+            const chats = ChatDB.get();
+            const msgs = chats[currentChatId] || [];
+
+            if(msgs.length === 0) {
+                area.innerHTML = '<div style="text-align:center; color:#999; padding:20px; font-size:0.8rem;">ابدأ المحادثة...</div>';
+            }
+
+            msgs.forEach(m => {
+                const div = document.createElement('div');
+                div.className = `msg ${m.sender === currentUser.id ? 'sent' : 'recv'}`;
+                div.textContent = m.text;
+                area.appendChild(div);
+            });
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function sendChat() {
+            const inp = document.getElementById('chatInp');
+            const txt = inp.value.trim();
+            if(!txt) return;
+
+            ChatDB.addMsg(currentChatId, { sender: currentUser.id, text: txt, time: Date.now() });
+            
+            inp.value = '';
+            renderChat();
+
+            // رد وهمي
+            setTimeout(() => {
+                ChatDB.addMsg(currentChatId, { sender: currentChatId, text: 'تمام، سأتواصل معك قريباً.', time: Date.now() });
+                renderChat();
+                showToast('رسالة جديدة');
+            }, 1500);
+        }
+
+        window.onload = () => {
+            const savedUser = DB.getCurrentUser();
+            if(savedUser) {
+                loginSuccess(savedUser);
+            }
+        };
+
+    </script>
+</body>
+</html>
